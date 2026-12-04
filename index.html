@@ -31,7 +31,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .ic{flex:none;position:relative;width:38px;height:38px;border-radius:12px;background:var(--card);font-size:18px;display:grid;place-items:center}
 .dot{position:absolute;top:6px;right:6px;min-width:15px;height:15px;border-radius:8px;background:var(--hot);color:#fff;font-size:10px;line-height:15px;text-align:center;font-weight:700}
 #top{flex:none}
-.main{flex:1;min-width:0;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 24px}
+.main{flex:1;min-width:0;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:4px 14px 24px}
 .main.has-fab{padding-bottom:88px}
 .page-content{width:100%;min-width:0;margin:0 auto}
 .page-content.reading{max-width:640px}
@@ -75,6 +75,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .nav button{display:grid;justify-items:center;gap:1px;font-size:11.5px;color:var(--sub);padding:3px 0}
 .nav button b{font-size:21px;font-weight:400;line-height:1.2}
 .nav button[aria-current="page"]{color:var(--pri);font-weight:700}
+.nav::before{
+ content:"";position:absolute;pointer-events:none;top:0;height:3px;width:26px;border-radius:4px;
+ left:calc(4px + (100% - 8px) / 5 * (var(--tab-index,0) + .5));
+ transform:translateX(-50%);background:var(--pri)
+}
+.nav.in-detail::before{opacity:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:13px;padding:4px;margin:6px 0 12px}
 .seg button{padding:9px;border-radius:10px;font-weight:500;font-size:14px}.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--pri);color:var(--pri-t);font-weight:700}
 .hero{height:130px;border-radius:18px;background:var(--soft);display:grid;place-items:center;font-size:62px;margin-bottom:12px}
@@ -104,6 +110,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  .card{gap:8px;padding:10px}
  .th{width:46px;height:46px;font-size:25px}
  .task{gap:6px;padding:9px 8px}
+}
+@media (prefers-reduced-motion:no-preference){
+ [data-enter="from-right"]{--enter-x:16px}
+ [data-enter="from-left"]{--enter-x:-16px}
+ [data-enter="from-below"]{--enter-y:14px}
+ [data-enter="from-above"]{--enter-y:-14px}
+ [data-enter]{animation:page-enter 230ms cubic-bezier(.22,.75,.25,1)}
+ .nav::before{transition:left 230ms cubic-bezier(.22,.75,.25,1),opacity 140ms ease}
+}
+@keyframes page-enter{
+ from{opacity:.25;transform:translate(var(--enter-x,0px),var(--enter-y,0px))}
+ to{opacity:1;transform:translate(0,0)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -212,12 +230,14 @@ function fridgeCards(){
 }
 V.food=()=>`
 <div class="seg"><button aria-pressed="${S.foodView==="nearby"}" data-a="foodView" data-v="nearby">附近惜食</button><button aria-pressed="${S.foodView==="fridge"}" data-a="foodView" data-v="fridge">我的冰箱</button></div>
+<div class="segment-content">
 ${S.foodView==="fridge"?fridgeCards():`
 <div class="chips">${[["全部","全部"],["gift","贈送"],["sale","打折"],["blind","驚喜包"]].map(([k,l])=>`<button class="chip" aria-pressed="${S.fcat===k}" data-a="fcat" data-v="${k}">${l}</button>`).join("")}</div>
-<div class="card-grid">${D.food.filter(f=>S.fcat==="全部"||f.type===S.fcat).map(foodCard).join("")}</div>`}`;
+<div class="card-grid">${D.food.filter(f=>S.fcat==="全部"||f.type===S.fcat).map(foodCard).join("")}</div>`}</div>`;
 
 V.aid=()=>`
 <div class="seg" role="tablist"><button role="tab" aria-selected="${S.seg==="give"}" data-a="seg" data-v="give">我要捐</button><button role="tab" aria-selected="${S.seg==="need"}" data-a="seg" data-v="need">我需要</button></div>
+<div class="segment-content">
 ${S.seg==="give"?`
 <div class="pool"><small>共享池現有待用券</small><div class="n">${S.pool} 張</div><small>每 100 元善款 = 1 張待用餐券</small></div>
 <div class="sec"><h2>選擇捐款金額</h2></div>
@@ -228,7 +248,7 @@ ${S.seg==="give"?`
 <div class="sec"><h2>附近有待用餐的餐廳</h2><small>地圖列表</small></div>
 <div style="height:120px;border-radius:16px;background:var(--soft);position:relative;margin-bottom:10px;overflow:hidden"><span style="position:absolute;left:22%;top:30%;font-size:26px">📍</span><span style="position:absolute;left:58%;top:52%;font-size:26px">📍</span><span style="position:absolute;left:75%;top:20%;font-size:26px">📍</span><span style="position:absolute;left:44%;top:64%;font-size:22px">🔵</span></div>
 ${D.rest.map(r=>`<div class="card"><div class="th">${r.e}</div><div class="grow"><h3>${r.n}</h3><p>${r.dist}km · 今日供應：${r.meal}</p></div></div>`).join("")}
-<p style="font-size:12px;color:var(--sub);text-align:center">領券與兌換紀錄僅你自己看得到。</p>`}`;
+<p style="font-size:12px;color:var(--sub);text-align:center">領券與兌換紀錄僅你自己看得到。</p>`}</div>`;
 
 V.me=()=>`
 <div class="box" style="display:flex;gap:12px;align-items:center"><div class="th">🙂</div><div class="grow"><h3 style="margin:0">我的帳號</h3><p>${S.verified?"✅ 已實名認證":"⚠️ 尚未實名認證"} · 信用分數 ${S.credit}</p></div>${S.verified?"":'<button class="btn sm" data-a="verify">認證</button>'}</div>
@@ -276,6 +296,37 @@ P.post=()=>({t:"上架二手物",h:`<label class="field"><span>物品名稱</spa
 <label class="field"><span>上架身分</span><select class="ctl" id="p-b"><option>個人</option><option>團體</option></select></label>
 <button class="btn" data-a="post">上架</button>`});
 
+const tabs=[["home","🏠","首頁"],["thing","🔄","惜物"],["food","🍞","惜食"],["aid","🍚","待用餐"],["me","👤","我的"]];
+const nav=$("#nav");
+nav.innerHTML=tabs.map(([key,icon,label])=>`<button data-a="tab" data-v="${key}"><b>${icon}</b>${label}</button>`).join("");
+
+let previousView;
+function updateNavigation(content){
+  const tabIndex=tabs.findIndex(([key])=>key===S.tab);
+  const detail=S.push;
+  const segment=S.tab==="food"?S.foodView:S.tab==="aid"?S.seg:null;
+  const last=previousView;
+  previousView={tabIndex,detail,segment};
+
+  nav.style.setProperty("--tab-index",tabIndex);
+  nav.classList.toggle("in-detail",Boolean(detail));
+  for(const button of nav.children){
+    if(!detail && button.dataset.v===S.tab)button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  }
+
+  if(!last)return;
+  if(tabIndex!==last.tabIndex){
+    content.dataset.enter=tabIndex>last.tabIndex?"from-right":"from-left";
+  }else if(detail!==last.detail){
+    const returning=!detail || last.detail?.previous===detail;
+    content.dataset.enter=returning?"from-above":"from-below";
+  }else if(!detail && segment!==last.segment){
+    content.querySelector(".segment-content").dataset.enter=
+      segment==="fridge" || segment==="need"?"from-right":"from-left";
+  }
+}
+
 function render(){
   const p=S.push;
   let top,body;
@@ -294,7 +345,7 @@ function render(){
   let ex=$("#chatwrap");if(ex)ex.remove();
   if(p&&p.k==="chat"){const w=document.createElement("div");w.id="chatwrap";w.innerHTML=body;m.after(w);const c=$("#chat");c.scrollTop=c.scrollHeight}
   $("#fab").innerHTML=!p&&(S.tab==="thing")?'<button class="fab" data-a="newpost">＋ 上架二手物</button>':"";
-  $("#nav").innerHTML=[["home","🏠","首頁"],["thing","🔄","惜物"],["food","🍞","惜食"],["aid","🍚","待用餐"],["me","👤","我的"]].map(([k,i,l])=>`<button data-a="tab" data-v="${k}" ${S.tab===k&&!p?'aria-current="page"':""}><b>${i}</b>${l}</button>`).join("");
+  updateNavigation(m.firstElementChild || $("#chatwrap"));
   if(!p)m.scrollTop=keep;
 }
 const go=(k,v)=>{S.push={k,v,previous:S.push};render();$("#main").scrollTop=0};
@@ -305,7 +356,7 @@ const A={
  open:(v,e)=>go(e.dataset.k,v),
  msg:v=>T(v),
  verify:()=>{S.verified=true;note("實名認證完成，可以開始預約與上架。");T("實名認證完成");render()},
- notif:()=>{go("notif");S.unread=0;render()},
+ notif:()=>{S.unread=0;go("notif")},
  chatlist:()=>go("chatlist"),
  dist:v=>{S.dist=+v;render()},cat:v=>{S.cat=v;render()},fcat:v=>{S.fcat=v;render()},seg:v=>{S.seg=v;render()},amt:v=>{S.amt=+v;render()},
  sub:v=>{const i=S.sub.indexOf(v);i<0?(S.sub.push(v),T("已訂閱「"+v+"」上架通知")):(S.sub.splice(i,1),T("已取消訂閱"));render()},
